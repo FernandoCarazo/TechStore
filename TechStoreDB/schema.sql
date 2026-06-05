@@ -1,5 +1,13 @@
 -- TechStore Database Schema
 -- SQL Server T-SQL
+IF NOT EXISTS (SELECT * FROM sys.databases WHERE [name] = 'TechStoreDB')
+BEGIN
+	CREATE DATABASE TechStoreDB
+END
+GO
+
+USE TechStoreDB
+GO
 
 -- Create Users table
 CREATE TABLE Users (
