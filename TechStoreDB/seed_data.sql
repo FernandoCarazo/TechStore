@@ -1,7 +1,7 @@
 -- TechStore Seed Data
 -- SQL Server T-SQL
 
-USE TechStore; -- Ensure you are using the correct database
+USE TechStoreDB; -- Ensure you are using the correct database
 GO
 
 -- 1. Insert Users (Password hashes are placeholders)
