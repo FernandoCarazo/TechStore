@@ -1,0 +1,57 @@
+# Initial Planning Context for the TechStore Website
+
+## 1. User Features
+
+* Home page with product categories: computers, laptops, accessories, components, peripherals, and mobile phones.
+* Search bar on the home page to help users find products.
+* Sign In button to create an account or log in. Once logged in, the button should change to "Sign Out".
+* Individual product page with the ability to:
+
+  * Add the product to the shopping cart.
+  * View available stock.
+  * Read reviews from other users.
+* Checkout process:
+
+  * When a user clicks "Buy", the product is added to the shopping cart.
+  * In the cart, the user must provide their full name, shipping address, payment card information, and optionally a discount coupon.
+  * If the user is logged in, personal information should be filled in automatically.
+* Purchase confirmation screen displaying a message such as:
+
+  * "Purchase completed successfully! Would you like to continue shopping?"
+  * Option to return to the home page.
+* Only users who have purchased a product are allowed to leave reviews.
+* Ability to upload a profile picture.
+
+## 2. Administrator Features
+
+* Administrator login using a username and password.
+* Administrative sections hidden from regular users.
+* Discount coupon management page with three buttons to generate discount coupons (5%, 8%, and 10%).
+
+  * When clicked, the generated coupon code is copied to the clipboard.
+  * The generated code is displayed on the button.
+* Product management:
+
+  * Add products.
+  * Edit products.
+  * Hide products.
+  * When adding a product, the administrator must provide:
+
+    * Product name
+    * Category
+    * Image
+    * Brand
+    * Available stock quantity
+* Permission management:
+
+  * Grant administrator permissions to registered users.
+  * Revoke administrator permissions from registered users.
+  * These actions should be performed from a dedicated administration page.
+
+## 3. Technologies
+
+* Frontend: Angular
+* Backend API: .NET REST API using Entity Framework.
+* Database: SQL Server
+
+
