@@ -1,0 +1,35 @@
+La base de datos de TechStore es un sistema relacional (SQL Server) diseñado para gestionar el flujo completo de una tienda, desde el inventario hasta la post-venta.
+
+  Aquí te explico cómo funcionan sus componentes principales y cómo se relacionan:
+
+  1. Gestión de Identidad (Users)
+  Es el corazón del sistema.
+   * Diferencia entre clientes y administradores mediante la columna IsAdmin.
+   * Almacena información sensible (como la contraseña y datos de tarjeta) de forma segura.
+   * Permite guardar una URL para la foto de perfil, manteniendo la base de datos ligera.
+
+  2. Catálogo e Inventario (Products)
+   * Centraliza todos los artículos tecnológicos.
+   * Está optimizado para búsquedas rápidas mediante un índice en la columna Category.
+   * Incluye un control de Stock y un estado IsActive (para ocultar productos sin borrarlos físicamente).
+
+  3. El Ciclo de Compra (De Carrito a Pedido)
+  El proceso se divide en dos etapas para separar lo "temporal" de lo "permanente":
+
+   * Etapa Temporal (Cart y CartDetails): Cuando un usuario añade productos, se guardan aquí. Si el usuario decide vaciar su carrito o borrar su cuenta, los detalles se
+     eliminan automáticamente gracias a la regla ON DELETE CASCADE.
+   * Etapa Permanente (Orders y OrderDetails): Una vez que el usuario hace clic en "Comprar", la información del carrito se traslada a estas tablas. 
+       * Orders guarda el total y el estado de la compra.
+       * OrderDetails guarda una "foto" de lo que se compró, incluyendo el precio unitario en ese momento exacto (por si el precio del producto cambia en el futuro).
+
+  4. Fidelización y Feedback
+   * Cupones (Coupons): Los administradores generan códigos que se vinculan directamente a una orden (OrderId) para aplicar descuentos.
+   * Reseñas (Reviews): Permite a los usuarios calificar con estrellas (1-5) y comentar. Aunque la base de datos las almacena, la lógica del sistema (API) validará que el
+     UserId realmente haya comprado ese ProductId antes de permitir la inserción.
+
+  5. Integridad y Rendimiento
+   * Relaciones (Foreign Keys): Garantizan que no existan "datos huérfanos". Por ejemplo, no puedes tener un detalle de carrito que no pertenezca a un carrito real.
+   * Índices: Se crearon índices en Email, Category y CouponCode. Esto significa que cuando la tienda tenga miles de productos o usuarios, las búsquedas seguirán siendo
+     instantáneas.
+   * Cascada: Si un usuario elimina su cuenta, sus carritos se borran automáticamente para cumplir con la privacidad de datos, pero sus órdenes se mantienen (sin el vínculo
+     directo o protegidas) para fines contables y de historial de la tienda.
