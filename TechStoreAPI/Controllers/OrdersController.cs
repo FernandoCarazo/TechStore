@@ -58,7 +58,7 @@ namespace TechStoreAPI.Controllers
                 }
             }
 
-            decimal subtotal = cart.CartDetails.Sum(cd => cd.Quantity * cd.Product.Price);
+            decimal subtotal = cart.CartDetails.Sum(cd => cd.Quantity * cd.UnitPrice);
             decimal discount = 0;
             Coupon? coupon = null;
 
@@ -86,7 +86,7 @@ namespace TechStoreAPI.Controllers
                 {
                     ProductId = detail.ProductId,
                     Quantity = detail.Quantity,
-                    UnitPrice = detail.Product.Price // "Snapshot" of the price
+                    UnitPrice = detail.UnitPrice // Use the price from the cart
                 });
 
                 // Update stock

@@ -22,6 +22,16 @@ namespace TechStoreAPI.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            // Table naming (matching schema.sql)
+            modelBuilder.Entity<User>().ToTable("Users");
+            modelBuilder.Entity<Product>().ToTable("Products");
+            modelBuilder.Entity<Coupon>().ToTable("Coupons");
+            modelBuilder.Entity<Cart>().ToTable("Cart");
+            modelBuilder.Entity<CartDetail>().ToTable("CartDetails");
+            modelBuilder.Entity<Order>().ToTable("Orders");
+            modelBuilder.Entity<OrderDetail>().ToTable("OrderDetails");
+            modelBuilder.Entity<Review>().ToTable("Reviews");
+
             // Unique indexes
             modelBuilder.Entity<User>().HasIndex(u => u.Email).IsUnique();
             modelBuilder.Entity<Coupon>().HasIndex(c => c.Code).IsUnique();
