@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TechStoreAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3b7a5434532898bbd11dd65fdb430eae928143e0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6011b31477227f59b0818ff1c44627414894a364")]
 [assembly: System.Reflection.AssemblyProductAttribute("TechStoreAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TechStoreAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

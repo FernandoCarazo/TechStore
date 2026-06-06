@@ -69,13 +69,13 @@ namespace TechStoreAPI.Controllers
                     CartId = cart.CartId,
                     ProductId = productId,
                     Quantity = quantity,
-                    UnitPrice = product.Price
+                    UnitPrice = 99.99m // Default price since it's not in the DB
                 };
             }
             else
             {
                 cartDetail.Quantity += quantity;
-                cartDetail.UnitPrice = product.Price; // Update to latest price
+                cartDetail.UnitPrice = 99.99m; // Default price
             }
 
             if (cartDetail.CartDetailId == 0) _context.CartDetails.Add(cartDetail);
