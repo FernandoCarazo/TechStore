@@ -1,0 +1,142 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { OrderService } from '../../services/order.service';
+import { AuthService } from '../../services/auth.service';
+import { CartService } from '../../services/cart.service';
+
+@Component({
+  selector: 'app-checkout',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <div class="checkout-page">
+      <h1>Checkout</h1>
+      
+      <div class="checkout-grid">
+        <form (submit)="placeOrder()" class="checkout-form">
+          <section>
+            <h3>Shipping Information</h3>
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" [(ngModel)]="shipping.fullName" name="fullName" required>
+            </div>
+            <div class="form-group">
+              <label>Address</label>
+              <input type="text" [(ngModel)]="shipping.address" name="address" required>
+            </div>
+          </section>
+
+          <section>
+            <h3>Payment Details</h3>
+            <div class="form-group">
+              <label>Card Number</label>
+              <input type="text" [(ngModel)]="payment.cardNumber" name="cardNumber" required placeholder="XXXX XXXX XXXX XXXX">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Expiry Date</label>
+                <input type="text" [(ngModel)]="payment.expiry" name="expiry" required placeholder="MM/YY">
+              </div>
+              <div class="form-group">
+                <label>CVV</label>
+                <input type="text" [(ngModel)]="payment.cvv" name="cvv" required placeholder="123">
+              </div>
+            </div>
+          </section>
+
+          <button type="submit" class="btn-place-order" [disabled]="loading">
+            {{ loading ? 'Processing...' : 'Place Order' }}
+          </button>
+        </form>
+
+        <aside class="order-summary">
+          <h3>Order Summary</h3>
+          <div class="summary-details">
+            @for (item of cart()?.cartDetails; track item.cartDetailId) {
+              <div class="summary-item">
+                <span>{{ item.product?.name }} x {{ item.quantity }}</span>
+                <span>{{ (item.unitPrice * item.quantity) | currency }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="coupon-section">
+            <input type="text" [(ngModel)]="couponCode" placeholder="Enter coupon code">
+          </div>
+
+          <div class="totals">
+            <div class="row">
+              <span>Subtotal:</span>
+              <span>{{ subtotal | currency }}</span>
+            </div>
+            <div class="row total">
+              <span>Total:</span>
+              <span>{{ subtotal | currency }}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  `,
+  styles: [`
+    .checkout-page h1 { margin-bottom: 2rem; }
+    .checkout-grid { display: grid; grid-template-columns: 1fr 400px; gap: 3rem; }
+    
+    .checkout-form section { background: white; padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+    .checkout-form h3 { margin-bottom: 1.5rem; color: #333; }
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; margin-bottom: 0.4rem; font-size: 0.9rem; }
+    .form-group input { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    .btn-place-order { width: 100%; padding: 1.2rem; background: #28a745; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
+
+    .order-summary { background: white; padding: 2rem; border-radius: 8px; height: fit-content; }
+    .summary-item { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.8rem; color: #666; }
+    .coupon-section { margin: 1.5rem 0; padding: 1rem 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+    .coupon-section input { width: 100%; padding: 0.6rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+
+    .totals .row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+    .totals .total { font-size: 1.3rem; font-weight: bold; margin-top: 1rem; color: #333; }
+  `]
+})
+export class CheckoutComponent {
+  shipping = { fullName: '', address: '' };
+  payment = { cardNumber: '', expiry: '', cvv: '' };
+  couponCode = '';
+  loading = false;
+
+  orderService = inject(OrderService);
+  authService = inject(AuthService);
+  cartService = inject(CartService);
+  router = inject(Router);
+
+  cart = this.cartService.cart;
+
+  constructor() {
+    const user = this.authService.currentUser();
+    if (user) {
+      this.shipping.fullName = user.fullName;
+    }
+  }
+
+  get subtotal() {
+    return this.cart()?.cartDetails.reduce((acc, curr) => acc + (curr.unitPrice * curr.quantity), 0) ?? 0;
+  }
+
+  placeOrder() {
+    this.loading = true;
+    this.orderService.checkout(this.couponCode).subscribe({
+      next: (res) => {
+        this.cartService.clearCart();
+        this.router.navigate(['/success'], { queryParams: { message: res.message } });
+      },
+      error: (err) => {
+        alert(err.error || 'Failed to place order.');
+        this.loading = false;
+      }
+    });
+  }
+}

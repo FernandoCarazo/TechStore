@@ -1,0 +1,33 @@
+<nav class="navbar">
+  <div class="nav-container">
+    <a routerLink="/" class="logo">TechStore</a>
+
+    <div class="nav-links">
+      <a routerLink="/products" [queryParams]="{category: 'Computers'}">Computers</a>
+      <a routerLink="/products" [queryParams]="{category: 'Laptops'}">Laptops</a>
+      <a routerLink="/products" [queryParams]="{category: 'Accessories'}">Accessories</a>
+      <a routerLink="/products" [queryParams]="{category: 'Components'}">Components</a>
+    </div>
+
+    <form class="search-form" (submit)="onSearch()">
+      <input type="text" [(ngModel)]="searchTerm" name="search" placeholder="Search products...">
+      <button type="submit">Search</button>
+    </form>
+
+    <div class="nav-actions">
+      <a routerLink="/cart" class="cart-link">
+        Cart ({{ cartService.cartCount() }})
+      </a>
+
+      @if (authService.isLoggedIn()) {
+        <span class="user-name">Hi, {{ authService.currentUser()?.fullName }}</span>
+        @if (authService.isAdmin()) {
+          <a routerLink="/admin" class="admin-link">Admin</a>
+        }
+        <button (click)="logout()" class="btn-logout">Sign Out</button>
+      } @else {
+        <a routerLink="/login" class="btn-login">Sign In</a>
+      }
+    </div>
+  </div>
+</nav>
