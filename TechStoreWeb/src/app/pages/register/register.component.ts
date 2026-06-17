@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -15,22 +15,22 @@ import { AuthService } from '../../services/auth.service';
         <form (submit)="onRegister()">
           <div class="form-group">
             <label>Full Name</label>
-            <input type="text" [(ngModel)]="fullName" name="fullName" required placeholder="Enter your full name">
+            <input type="text" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" name="fullName" required placeholder="Enter your full name">
           </div>
           <div class="form-group">
             <label>Email</label>
-            <input type="email" [(ngModel)]="email" name="email" required placeholder="Enter your email">
+            <input type="email" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" required placeholder="Enter your email">
           </div>
           <div class="form-group">
             <label>Password</label>
-            <input type="password" [(ngModel)]="password" name="password" required placeholder="Create a password">
+            <input type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" required placeholder="Create a password">
           </div>
-          <button type="submit" class="btn-submit" [disabled]="loading">
-            {{ loading ? 'Creating account...' : 'Register' }}
+          <button type="submit" class="btn-submit" [disabled]="loading()">
+            {{ loading() ? 'Creating account...' : 'Register' }}
           </button>
         </form>
-        @if (error) {
-          <p class="error-msg">{{ error }}</p>
+        @if (error()) {
+          <p class="error-msg">{{ error() }}</p>
         }
         <p class="switch-auth">
           Already have an account? <a routerLink="/login">Sign In here</a>
@@ -52,27 +52,32 @@ import { AuthService } from '../../services/auth.service';
   `]
 })
 export class RegisterComponent {
-  fullName = '';
-  email = '';
-  password = '';
-  loading = false;
-  error = '';
+  fullName = signal('');
+  email = signal('');
+  password = signal('');
+  loading = signal(false);
+  error = signal('');
 
   authService = inject(AuthService);
   router = inject(Router);
 
   onRegister() {
-    this.loading = true;
-    this.error = '';
-    this.authService.register({ fullName: this.fullName, email: this.email, password: this.password }).subscribe({
+    this.loading.set(true);
+    this.error.set('');
+    this.authService.register({ 
+      fullName: this.fullName(), 
+      email: this.email(), 
+      password: this.password() 
+    }).subscribe({
       next: () => {
         alert('Account created successfully! Please sign in.');
         this.router.navigate(['/login']);
       },
       error: (err) => {
-        this.error = err.error || 'Registration failed';
-        this.loading = false;
+        this.error.set(err.error || 'Registration failed');
+        this.loading.set(false);
       }
     });
   }
 }
+

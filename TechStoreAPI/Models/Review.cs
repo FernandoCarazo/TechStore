@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace TechStoreAPI.Models
 {
@@ -21,7 +22,10 @@ namespace TechStoreAPI.Models
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
         // Navigation properties
-        public User User { get; set; } = null!;
-        public Product Product { get; set; } = null!;
+        [ValidateNever]
+        public User? User { get; set; }
+        
+        [ValidateNever]
+        public Product? Product { get; set; }
     }
 }

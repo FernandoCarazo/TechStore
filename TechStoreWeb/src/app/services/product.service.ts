@@ -12,8 +12,11 @@ export class ProductService {
 
   getProducts(search?: string, category?: string) {
     let params = new HttpParams();
-    if (search) params = params.set('search', search);
-    if (category) params = params.set('category', category);
+    const cleanSearch = search?.trim();
+    const cleanCategory = category?.trim();
+
+    if (cleanSearch) params = params.set('search', cleanSearch);
+    if (cleanCategory) params = params.set('category', cleanCategory);
     
     return this.http.get<Product[]>(this.apiUrl, { params });
   }

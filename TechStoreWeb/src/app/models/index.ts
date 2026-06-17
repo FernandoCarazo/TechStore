@@ -13,6 +13,7 @@ export interface Product {
   imageUrl: string;
   brand: string;
   stock: number;
+  price: number;
   isActive: boolean;
   reviews?: Review[];
 }

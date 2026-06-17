@@ -12,7 +12,7 @@ namespace TechStoreAPI.Models
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
         // Navigation properties
-        public User User { get; set; } = null!;
+        public User? User { get; set; }
         public ICollection<CartDetail> CartDetails { get; set; } = new List<CartDetail>();
     }
 }

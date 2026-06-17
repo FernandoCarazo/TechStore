@@ -1,6 +1,8 @@
-<nav class="navbar">
+<nav class="navbar" role="navigation" aria-label="Main Navigation">
   <div class="nav-container">
-    <a routerLink="/" class="logo">TechStore</a>
+    <a routerLink="/" class="logo" aria-label="TechStore Home">
+      <img src="assets/img/f8e89854-685c-4ef0-9521-2b8912f0dc3d.png" alt="TechStore Logo" class="logo-img">
+    </a>
 
     <div class="nav-links">
       <a routerLink="/products" [queryParams]="{category: 'Computers'}">Computers</a>
@@ -9,22 +11,35 @@
       <a routerLink="/products" [queryParams]="{category: 'Components'}">Components</a>
     </div>
 
-    <form class="search-form" (submit)="onSearch()">
-      <input type="text" [(ngModel)]="searchTerm" name="search" placeholder="Search products...">
-      <button type="submit">Search</button>
+    <form class="search-form" (ngSubmit)="onSearch()">
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm" 
+        name="search" 
+        placeholder="Search for products..." 
+        aria-label="Search products"
+      >
+      <button type="submit" aria-label="Search">
+        <i data-lucide="search" class="icon-search"></i>
+        <span class="btn-text">Search</span>
+      </button>
     </form>
 
     <div class="nav-actions">
-      <a routerLink="/cart" class="cart-link">
-        Cart ({{ cartService.cartCount() }})
+      <a routerLink="/cart" class="cart-link" aria-label="View Shopping Cart">
+        <i data-lucide="shopping-cart"></i>
+        <span class="cart-text">Cart</span>
+        <span class="cart-count">({{ cartService.cartCount() }})</span>
       </a>
 
       @if (authService.isLoggedIn()) {
-        <span class="user-name">Hi, {{ authService.currentUser()?.fullName }}</span>
-        @if (authService.isAdmin()) {
-          <a routerLink="/admin" class="admin-link">Admin</a>
-        }
-        <button (click)="logout()" class="btn-logout">Sign Out</button>
+        <div class="user-info">
+          <span class="user-name">Hi, {{ authService.currentUser()?.fullName }}</span>
+          @if (authService.isAdmin()) {
+            <a routerLink="/admin" class="admin-link">Admin Panel</a>
+          }
+          <button (click)="logout()" class="btn-logout">Sign Out</button>
+        </div>
       } @else {
         <a routerLink="/login" class="btn-login">Sign In</a>
       }

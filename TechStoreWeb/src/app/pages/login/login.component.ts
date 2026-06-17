@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -15,18 +15,18 @@ import { AuthService } from '../../services/auth.service';
         <form (submit)="onLogin()">
           <div class="form-group">
             <label>Email</label>
-            <input type="email" [(ngModel)]="email" name="email" required placeholder="Enter your email">
+            <input type="email" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" required placeholder="Enter your email">
           </div>
           <div class="form-group">
             <label>Password</label>
-            <input type="password" [(ngModel)]="password" name="password" required placeholder="Enter your password">
+            <input type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" name="password" required placeholder="Enter your password">
           </div>
-          <button type="submit" class="btn-submit" [disabled]="loading">
-            {{ loading ? 'Signing in...' : 'Sign In' }}
+          <button type="submit" class="btn-submit" [disabled]="loading()">
+            {{ loading() ? 'Signing in...' : 'Sign In' }}
           </button>
         </form>
-        @if (error) {
-          <p class="error-msg">{{ error }}</p>
+        @if (error()) {
+          <p class="error-msg">{{ error() }}</p>
         }
         <p class="switch-auth">
           Don't have an account? <a routerLink="/register">Register here</a>
@@ -48,23 +48,24 @@ import { AuthService } from '../../services/auth.service';
   `]
 })
 export class LoginComponent {
-  email = '';
-  password = '';
-  loading = false;
-  error = '';
+  email = signal('');
+  password = signal('');
+  loading = signal(false);
+  error = signal('');
 
   authService = inject(AuthService);
   router = inject(Router);
 
   onLogin() {
-    this.loading = true;
-    this.error = '';
-    this.authService.login({ email: this.email, password: this.password }).subscribe({
+    this.loading.set(true);
+    this.error.set('');
+    this.authService.login({ email: this.email(), password: this.password() }).subscribe({
       next: () => this.router.navigate(['/']),
       error: (err) => {
-        this.error = err.error?.message || 'Invalid credentials';
-        this.loading = false;
+        this.error.set(err.error?.message || 'Invalid credentials');
+        this.loading.set(false);
       }
     });
   }
 }
+

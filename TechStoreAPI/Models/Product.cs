@@ -22,7 +22,8 @@ namespace TechStoreAPI.Models
         [Required]
         public int Stock { get; set; } = 0;
         
-        [NotMapped]
+        [Required]
+        [Column(TypeName = "decimal(18, 2)")]
         public decimal Price { get; set; } = 0;
 
         [Required]

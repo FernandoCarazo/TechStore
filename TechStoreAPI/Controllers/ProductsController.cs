@@ -19,18 +19,21 @@ namespace TechStoreAPI.Controllers
 
         // GET: api/Products
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Product>>> GetProducts(string? search, string? category)
+        public async Task<ActionResult<IEnumerable<Product>>> GetProducts([FromQuery] string? search, [FromQuery] string? category)
         {
-            var query = _context.Products.Where(p => p.IsActive);
+            IQueryable<Product> query = _context.Products.Where(p => p.IsActive);
 
-            if (!string.IsNullOrEmpty(search))
+            if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(p => p.Name.Contains(search) || p.Brand.Contains(search));
+                var term = search.Trim().ToLower();
+                query = query.Where(p => (p.Name != null && p.Name.ToLower().Contains(term)) 
+                                      || (p.Brand != null && p.Brand.ToLower().Contains(term)));
             }
 
-            if (!string.IsNullOrEmpty(category))
+            if (!string.IsNullOrWhiteSpace(category))
             {
-                query = query.Where(p => p.Category == category);
+                var cat = category.Trim().ToLower();
+                query = query.Where(p => p.Category.ToLower() == cat);
             }
 
             return await query.ToListAsync();

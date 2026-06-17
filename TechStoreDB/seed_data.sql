@@ -12,15 +12,15 @@ VALUES
 ('Jane Smith', 'jane.smith@email.com', 'hashed_password_789', '456 Oak Avenue, Metropolis', '5412-XXXX-XXXX-5678', 'https://api.dicebear.com/7.x/avataaars/svg?seed=jane', 0);
 
 -- 2. Insert Products
-INSERT INTO Products (Name, Category, Brand, Stock, ImageUrl, IsActive)
+INSERT INTO Products (Name, Category, Brand, Stock, Price, ImageUrl, IsActive)
 VALUES 
-('Workstation Pro X1', 'computers', 'TechCorp', 10, 'https://images.unsplash.com/photo-1593640408182-31c70c8268f5', 1),
-('UltraBook Air 13', 'laptops', 'CloudNine', 25, 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853', 1),
-('Gaming Mouse RGB', 'peripherals', 'SwiftStrike', 50, 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf', 1),
-('Mechanical Keyboard K2', 'peripherals', 'SwiftStrike', 30, 'https://images.unsplash.com/photo-1511467687858-23d96c32e4ae', 1),
-('USB-C Hub 7-in-1', 'accessories', 'ConnectIt', 100, 'https://images.unsplash.com/photo-1544244015-0cd4b3ff5696', 1),
-('RTX 4080 Super', 'components', 'Nvidia', 5, 'https://images.unsplash.com/photo-1591488320449-011701bb6704', 1),
-('iPhone 15 Pro', 'cellphones', 'Apple', 15, 'https://images.unsplash.com/photo-1696446701796-da61225697cc', 1);
+('Workstation Pro X1', 'Computers', 'TechCorp', 10, 1500.00, 'https://images.unsplash.com/photo-1593640408182-31c70c8268f5', 1),
+('UltraBook Air 13', 'Laptops', 'CloudNine', 25, 1200.00, 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853', 1),
+('Gaming Mouse RGB', 'Peripherals', 'SwiftStrike', 50, 45.00, 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf', 1),
+('Mechanical Keyboard K2', 'Peripherals', 'SwiftStrike', 30, 89.00, 'https://images.unsplash.com/photo-1511467687858-23d96c32e4ae', 1),
+('USB-C Hub 7-in-1', 'Accessories', 'ConnectIt', 100, 35.00, 'https://images.unsplash.com/photo-1544244015-0cd4b3ff5696', 1),
+('RTX 4080 Super', 'Components', 'Nvidia', 5, 1100.00, 'https://images.unsplash.com/photo-1591488320449-011701bb6704', 1),
+('iPhone 15 Pro', 'Mobile Phones', 'Apple', 15, 999.00, 'https://images.unsplash.com/photo-1696446701796-da61225697cc', 1);
 
 -- 3. Insert Coupons
 INSERT INTO Coupons (Code, DiscountPercentage, IsActive)

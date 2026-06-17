@@ -32,16 +32,16 @@ import { CartService } from '../../services/cart.service';
             <h3>Payment Details</h3>
             <div class="form-group">
               <label>Card Number</label>
-              <input type="text" [(ngModel)]="payment.cardNumber" name="cardNumber" required placeholder="XXXX XXXX XXXX XXXX">
+              <input type="text" [ngModel]="payment.cardNumber" (input)="formatCardNumber($event)" name="cardNumber" required placeholder="XXXX XXXX XXXX XXXX">
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label>Expiry Date</label>
-                <input type="text" [(ngModel)]="payment.expiry" name="expiry" required placeholder="MM/YY">
+                <input type="text" [ngModel]="payment.expiry" (input)="formatExpiry($event)" name="expiry" required placeholder="MM/YY" maxlength="5">
               </div>
               <div class="form-group">
                 <label>CVV</label>
-                <input type="text" [(ngModel)]="payment.cvv" name="cvv" required placeholder="123">
+                <input type="text" [ngModel]="payment.cvv" (input)="formatCVV($event)" name="cvv" required placeholder="123" maxlength="3">
               </div>
             </div>
           </section>
@@ -124,6 +124,28 @@ export class CheckoutComponent {
 
   get subtotal() {
     return this.cart()?.cartDetails.reduce((acc, curr) => acc + (curr.unitPrice * curr.quantity), 0) ?? 0;
+  }
+
+  formatCardNumber(event: any) {
+    let value = event.target.value.replace(/\D/g, '');
+    if (value.length > 16) value = value.substring(0, 16);
+    this.payment.cardNumber = value.match(/.{1,4}/g)?.join(' ') || value;
+  }
+
+  formatExpiry(event: any) {
+    let value = event.target.value.replace(/\D/g, '');
+    if (value.length > 4) value = value.substring(0, 4);
+    if (value.length > 2) {
+      this.payment.expiry = value.substring(0, 2) + '/' + value.substring(2);
+    } else {
+      this.payment.expiry = value;
+    }
+  }
+
+  formatCVV(event: any) {
+    let value = event.target.value.replace(/\D/g, '');
+    if (value.length > 3) value = value.substring(0, 3);
+    this.payment.cvv = value;
   }
 
   placeOrder() {

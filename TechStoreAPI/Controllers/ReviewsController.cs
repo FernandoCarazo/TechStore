@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TechStoreAPI.Data;
 using TechStoreAPI.Models;
+using TechStoreAPI.DTOs;
 
 namespace TechStoreAPI.Controllers
 {
@@ -34,16 +35,14 @@ namespace TechStoreAPI.Controllers
         // POST: api/Reviews
         [HttpPost]
         [Authorize]
-        public async Task<IActionResult> PostReview(Review review)
+        public async Task<IActionResult> PostReview([FromBody] ReviewCreateDto dto)
         {
             var userId = GetUserId();
-            review.UserId = userId;
-            review.CreatedAt = DateTime.Now;
 
             // Validate that the user has purchased the product
             var hasPurchased = await _context.Orders
                 .AnyAsync(o => o.UserId == userId && 
-                               o.OrderDetails.Any(od => od.ProductId == review.ProductId));
+                               o.OrderDetails.Any(od => od.ProductId == dto.ProductId));
 
             if (!hasPurchased)
             {
@@ -52,15 +51,27 @@ namespace TechStoreAPI.Controllers
 
             // Check if user already reviewed this product
             var existingReview = await _context.Reviews
-                .FirstOrDefaultAsync(r => r.UserId == userId && r.ProductId == review.ProductId);
+                .FirstOrDefaultAsync(r => r.UserId == userId && r.ProductId == dto.ProductId);
 
             if (existingReview != null)
             {
                 return BadRequest("You have already reviewed this product.");
             }
 
+            var review = new Review
+            {
+                UserId = userId,
+                ProductId = dto.ProductId,
+                Rating = dto.Rating,
+                Comment = dto.Comment,
+                CreatedAt = DateTime.Now
+            };
+
             _context.Reviews.Add(review);
             await _context.SaveChangesAsync();
+
+            // Load the user data to include it in the response
+            await _context.Entry(review).Reference(r => r.User).LoadAsync();
 
             return Ok(review);
         }
