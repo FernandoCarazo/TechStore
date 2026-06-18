@@ -21,24 +21,33 @@ namespace TechStoreAPI.Controllers
 
         private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+        private async Task<Cart?> FetchCartWithProducts(int userId)
+        {
+            return await _context.Carts
+                .Include(c => c.CartDetails)
+                .ThenInclude(cd => cd.Product)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.UserId == userId);
+        }
+
         // GET: api/Cart
         [HttpGet]
         public async Task<ActionResult<Cart>> GetCart()
         {
             var userId = GetUserId();
-            var cart = await _context.Carts
-                .Include(c => c.CartDetails)
-                .ThenInclude(cd => cd.Product)
-                .FirstOrDefaultAsync(c => c.UserId == userId);
+            var cart = await FetchCartWithProducts(userId);
 
             if (cart == null)
             {
                 cart = new Cart { UserId = userId };
                 _context.Carts.Add(cart);
                 await _context.SaveChangesAsync();
+                
+                // Return the newly created cart (it will have no details yet)
+                return Ok(cart);
             }
 
-            return cart;
+            return Ok(cart);
         }
 
         // POST: api/Cart/add
@@ -71,17 +80,18 @@ namespace TechStoreAPI.Controllers
                     Quantity = quantity,
                     UnitPrice = product.Price
                 };
+                _context.CartDetails.Add(cartDetail);
             }
             else
             {
                 cartDetail.Quantity += quantity;
                 cartDetail.UnitPrice = product.Price;
             }
-
-            if (cartDetail.CartDetailId == 0) _context.CartDetails.Add(cartDetail);
             
             await _context.SaveChangesAsync();
-            return Ok(cart);
+
+            // Use the helper method to get a fresh, fully-included cart without tracking issues
+            return Ok(await FetchCartWithProducts(userId));
         }
 
         // DELETE: api/Cart/remove/5
@@ -98,10 +108,39 @@ namespace TechStoreAPI.Controllers
             var cartDetail = cart.CartDetails.FirstOrDefault(cd => cd.ProductId == productId);
             if (cartDetail == null) return NotFound();
 
+            if (cartDetail.Quantity > 1)
+            {
+                cartDetail.Quantity--;
+            }
+            else
+            {
+                _context.CartDetails.Remove(cartDetail);
+            }
+            await _context.SaveChangesAsync();
+
+            // Use the helper method to get a fresh, fully-included cart without tracking issues
+            return Ok(await FetchCartWithProducts(userId));
+        }
+
+        // DELETE: api/Cart/remove-all/5
+        [HttpDelete("remove-all/{productId}")]
+        public async Task<IActionResult> RemoveAllFromCart(int productId)
+        {
+            var userId = GetUserId();
+            var cart = await _context.Carts
+                .Include(c => c.CartDetails)
+                .FirstOrDefaultAsync(c => c.UserId == userId);
+
+            if (cart == null) return NotFound();
+
+            var cartDetail = cart.CartDetails.FirstOrDefault(cd => cd.ProductId == productId);
+            if (cartDetail == null) return NotFound();
+
             _context.CartDetails.Remove(cartDetail);
             await _context.SaveChangesAsync();
 
-            return Ok(cart);
+            // Use the helper method to get a fresh, fully-included cart without tracking issues
+            return Ok(await FetchCartWithProducts(userId));
         }
     }
 }

@@ -67,7 +67,8 @@ namespace TechStoreAPI.Controllers
                     user.FullName,
                     user.Email,
                     user.IsAdmin,
-                    user.ProfileImageUrl
+                    user.ProfileImageUrl,
+                    user.CreditCardInfo
                 }
             });
         }

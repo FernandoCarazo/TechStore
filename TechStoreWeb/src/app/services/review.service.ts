@@ -6,7 +6,7 @@ import { Review } from '../models';
   providedIn: 'root'
 })
 export class ReviewService {
-  private readonly apiUrl = 'http://localhost:5259/api/Reviews';
+  private readonly apiUrl = 'http://localhost:5259/api/reviews';
 
   constructor(private http: HttpClient) {}
 

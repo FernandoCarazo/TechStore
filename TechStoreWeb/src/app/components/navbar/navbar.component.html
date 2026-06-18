@@ -34,7 +34,9 @@
 
       @if (authService.isLoggedIn()) {
         <div class="user-info">
-          <span class="user-name">Hi, {{ authService.currentUser()?.fullName }}</span>
+          <a routerLink="/profile" class="profile-link" title="View Profile">
+            <img [src]="authService.currentUser()?.profileImageUrl || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + (authService.currentUser()?.fullName || 'user')" alt="Profile Image" class="nav-profile-avatar">
+          </a>
           @if (authService.isAdmin()) {
             <a routerLink="/admin" class="admin-link">Admin Panel</a>
           }

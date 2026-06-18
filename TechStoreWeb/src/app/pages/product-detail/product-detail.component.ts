@@ -138,7 +138,18 @@ declare var lucide: any;
                         <strong>{{ review.user?.fullName }}</strong>
                         <div class="review-stars">
                           @for (s of [1,2,3,4,5]; track s) {
-                            <i data-lucide="star" class="small" [class.filled]="s <= review.rating"></i>
+                            <svg 
+                              viewBox="0 0 24 24" 
+                              fill="none" 
+                              stroke="currentColor" 
+                              stroke-width="2" 
+                              stroke-linecap="round" 
+                              stroke-linejoin="round" 
+                              class="star-svg small" 
+                              [class.filled]="s <= review.rating"
+                            >
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
                           }
                           <span class="date">{{ review.createdAt | date:'mediumDate' }}</span>
                         </div>
@@ -314,10 +325,10 @@ declare var lucide: any;
     .review-card { background: white; padding: 2rem; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 1.5rem; transition: transform 0.2s; }
     .review-meta { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; position: relative; }
     .user-avatar { width: 45px; height: 45px; background: #e7f1ff; color: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; }
-    .review-stars { display: flex; align-items: center; gap: 2px; }
-    .review-stars i.small { width: 14px; color: #dee2e6; }
-    .review-stars i.filled { color: #ffc107; fill: #ffc107; }
-    .review-stars .date { margin-left: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .review-stars { display: flex; align-items: center; gap: 4px; }
+    .review-stars .star-svg.small { width: 18px; height: 18px; color: #dee2e6; transition: all 0.2s; }
+    .review-stars .star-svg.filled { color: #ffc107; fill: #ffc107; }
+    .review-stars .date { margin-left: 0.8rem; font-size: 0.85rem; color: var(--text-muted); }
     .review-text { color: #555; line-height: 1.6; }
 
     .review-actions { position: absolute; right: 0; top: 0; display: flex; gap: 0.5rem; }
@@ -521,7 +532,10 @@ export class ProductDetailComponent implements OnInit, AfterViewInit {
 
   saveReview() {
     const review = this.editingReview();
-    if (!review) return;
+    if (!review || !review.reviewId) {
+      console.error('[DEBUG] Cannot save review: missing review data or ID', review);
+      return;
+    }
 
     this.reviewService.updateReview(review.reviewId, {
       rating: review.rating,
@@ -532,13 +546,22 @@ export class ProductDetailComponent implements OnInit, AfterViewInit {
           if (!current || !current.reviews) return current;
           return {
             ...current,
-            reviews: current.reviews.map(r => r.reviewId === updatedReview.reviewId ? { ...r, ...updatedReview } : r)
+            reviews: current.reviews.map(r => {
+              if (r.reviewId === updatedReview.reviewId) {
+                // Preserve the user data from the existing review if the API doesn't return it
+                return { ...r, ...updatedReview, user: updatedReview.user || r.user };
+              }
+              return r;
+            })
           };
         });
         this.editingReview.set(null);
-        this.initIcons();
+        setTimeout(() => this.initIcons(), 50);
       },
-      error: (err) => alert(err.error || 'Failed to update review.')
+      error: (err) => {
+        console.error('[DEBUG] Error updating review:', err);
+        alert(err.error?.message || err.error || 'Failed to update review.');
+      }
     });
   }
 

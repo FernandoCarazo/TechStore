@@ -18,7 +18,7 @@ VALUES
 ('UltraBook Air 13', 'Laptops', 'CloudNine', 25, 1200.00, 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853', 1),
 ('Gaming Mouse RGB', 'Peripherals', 'SwiftStrike', 50, 45.00, 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf', 1),
 ('Mechanical Keyboard K2', 'Peripherals', 'SwiftStrike', 30, 89.00, 'https://images.unsplash.com/photo-1511467687858-23d96c32e4ae', 1),
-('USB-C Hub 7-in-1', 'Accessories', 'ConnectIt', 100, 35.00, 'https://images.unsplash.com/photo-1544244015-0cd4b3ff5696', 1),
+('USB-C Hub 7-in-1', 'Accessories', 'ConnectIt', 100, 35.00, 'https://images.unsplash.com/photo-1611532736597-de2d4265fba3', 1),
 ('RTX 4080 Super', 'Components', 'Nvidia', 5, 1100.00, 'https://images.unsplash.com/photo-1591488320449-011701bb6704', 1),
 ('iPhone 15 Pro', 'Mobile Phones', 'Apple', 15, 999.00, 'https://images.unsplash.com/photo-1696446701796-da61225697cc', 1);
 

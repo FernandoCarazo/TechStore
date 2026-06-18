@@ -4,6 +4,7 @@ export interface User {
   email: string;
   isAdmin: boolean;
   profileImageUrl?: string;
+  creditCardInfo?: string;
 }
 
 export interface Product {
