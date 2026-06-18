@@ -75,5 +75,44 @@ namespace TechStoreAPI.Controllers
 
             return Ok(review);
         }
+
+        // PUT: api/Reviews/5
+        [HttpPut("{id}")]
+        [Authorize]
+        public async Task<IActionResult> PutReview(int id, [FromBody] ReviewUpdateDto dto)
+        {
+            var userId = GetUserId();
+            var review = await _context.Reviews.FindAsync(id);
+
+            if (review == null) return NotFound();
+            if (review.UserId != userId) return Forbid();
+
+            review.Rating = dto.Rating;
+            review.Comment = dto.Comment;
+
+            await _context.SaveChangesAsync();
+            return Ok(review);
+        }
+
+        // DELETE: api/Reviews/5
+        [HttpDelete("{id}")]
+        [Authorize]
+        public async Task<IActionResult> DeleteReview(int id)
+        {
+            var userId = GetUserId();
+            var userRole = User.FindFirstValue(ClaimTypes.Role);
+            var review = await _context.Reviews.FindAsync(id);
+
+            if (review == null) return NotFound();
+            
+            // Only the owner or an administrator can delete a review
+            if (review.UserId != userId && userRole != "Admin") 
+                return Forbid();
+
+            _context.Reviews.Remove(review);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
     }
 }

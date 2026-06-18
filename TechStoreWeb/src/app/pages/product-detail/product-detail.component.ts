@@ -61,7 +61,7 @@ declare var lucide: any;
             <div class="rating-summary">
               <span class="stars">
                 @for (star of [1,2,3,4,5]; track star) {
-                  <i data-lucide="star" [class.filled]="star <= averageRating()"></i>
+                  <i data-lucide="star" [ngClass]="{'filled': star <= averageRating()}"></i>
                 }
               </span>
               <span class="review-count">({{ product()!.reviews?.length || 0 }} reviews)</span>
@@ -143,8 +143,45 @@ declare var lucide: any;
                           <span class="date">{{ review.createdAt | date:'mediumDate' }}</span>
                         </div>
                       </div>
+
+                      @if (authService.isLoggedIn() && review.userId === authService.currentUser()?.userId) {
+                        <div class="review-actions">
+                          <button (click)="editReview(review)" class="btn-icon" title="Edit">
+                            <i data-lucide="pencil"></i>
+                          </button>
+                          <button (click)="deleteReview(review.reviewId)" class="btn-icon delete" title="Delete">
+                            <i data-lucide="x"></i>
+                          </button>
+                        </div>
+                      }
                     </div>
-                    <p class="review-text">{{ review.comment }}</p>
+
+                    @if (editingReview()?.reviewId === review.reviewId) {
+                      <div class="edit-review-form">
+                        <div class="star-rating-input">
+                          @for (s of [1,2,3,4,5]; track s) {
+                            <span 
+                              class="star-clickable"
+                              (click)="updateEditingRating(s)"
+                              [class.active]="s <= editingReview()!.rating"
+                            >
+                              <i data-lucide="star"></i>
+                            </span>
+                          }
+                        </div>
+                        <textarea 
+                          [ngModel]="editingReview()!.comment" 
+                          (ngModelChange)="updateEditingComment($event)"
+                          rows="3"
+                        ></textarea>
+                        <div class="edit-review-actions">
+                          <button (click)="saveReview()" class="btn-save">Save</button>
+                          <button (click)="cancelEdit()" class="btn-cancel">Cancel</button>
+                        </div>
+                      </div>
+                    } @else {
+                      <p class="review-text">{{ review.comment }}</p>
+                    }
                   </div>
                 } @empty {
                   <div class="empty-state">
@@ -227,8 +264,17 @@ declare var lucide: any;
 
     .rating-summary { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
     .stars { display: flex; gap: 2px; }
-    .stars i { width: 20px; color: #dee2e6; }
-    .stars i.filled { color: #ffc107; fill: #ffc107; }
+    .stars i, .review-stars i { width: 20px; color: #dee2e6; display: inline-block; }
+    .stars i.filled, .review-stars i.filled, .filled, .filled svg { color: #ffc107 !important; fill: #ffc107 !important; }
+    
+    /* Extra guarantee for Lucide SVGs */
+    [data-lucide="star"].filled, 
+    .filled [data-lucide="star"],
+    .filled svg,
+    svg.filled { 
+      fill: #ffc107 !important; 
+      color: #ffc107 !important;
+    }
 
     .price-section { margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 2rem; }
     .price { font-size: 2.5rem; font-weight: 800; color: var(--primary-color); display: block; }
@@ -266,13 +312,24 @@ declare var lucide: any;
     @media (max-width: 768px) { .reviews-layout { grid-template-columns: 1fr; } }
 
     .review-card { background: white; padding: 2rem; border-radius: 16px; border: 1px solid var(--border-color); margin-bottom: 1.5rem; transition: transform 0.2s; }
-    .review-meta { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+    .review-meta { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; position: relative; }
     .user-avatar { width: 45px; height: 45px; background: #e7f1ff; color: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; }
     .review-stars { display: flex; align-items: center; gap: 2px; }
     .review-stars i.small { width: 14px; color: #dee2e6; }
     .review-stars i.filled { color: #ffc107; fill: #ffc107; }
     .review-stars .date { margin-left: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
     .review-text { color: #555; line-height: 1.6; }
+
+    .review-actions { position: absolute; right: 0; top: 0; display: flex; gap: 0.5rem; }
+    .btn-icon { background: none; border: none; cursor: pointer; padding: 5px; color: var(--text-muted); transition: color 0.2s; display: flex; align-items: center; }
+    .btn-icon:hover { color: var(--text-main); }
+    .btn-icon.delete:hover { color: #dc3545; }
+    .btn-icon i { width: 18px; height: 18px; }
+
+    .edit-review-form { margin-top: 1rem; background: #f8f9fa; padding: 1rem; border-radius: 8px; }
+    .edit-review-actions { display: flex; gap: 1rem; margin-top: 1rem; }
+    .btn-save { background: var(--primary-color); color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; }
+    .btn-cancel { background: #6c757d; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; }
 
     .review-form { background: #f8f9fa; padding: 2rem; border-radius: 16px; position: sticky; top: 120px; }
     .star-rating-input { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
@@ -306,6 +363,7 @@ export class ProductDetailComponent implements OnInit, AfterViewInit {
   product = signal<Product | null>(null);
   quantity = signal(1);
   newReview = signal({ rating: 5, comment: '' });
+  editingReview = signal<Review | null>(null);
   error = signal<string | null>(null);
   loading = signal(true);
 
@@ -440,6 +498,65 @@ export class ProductDetailComponent implements OnInit, AfterViewInit {
         this.initIcons();
       },
       error: (err) => alert(err.error || 'Failed to submit review.')
+    });
+  }
+
+  editReview(review: Review) {
+    this.editingReview.set({ ...review });
+    this.initIcons();
+  }
+
+  cancelEdit() {
+    this.editingReview.set(null);
+    this.initIcons();
+  }
+
+  updateEditingRating(rating: number) {
+    this.editingReview.update(r => r ? ({ ...r, rating }) : null);
+  }
+
+  updateEditingComment(comment: string) {
+    this.editingReview.update(r => r ? ({ ...r, comment }) : null);
+  }
+
+  saveReview() {
+    const review = this.editingReview();
+    if (!review) return;
+
+    this.reviewService.updateReview(review.reviewId, {
+      rating: review.rating,
+      comment: review.comment
+    }).subscribe({
+      next: (updatedReview) => {
+        this.product.update(current => {
+          if (!current || !current.reviews) return current;
+          return {
+            ...current,
+            reviews: current.reviews.map(r => r.reviewId === updatedReview.reviewId ? { ...r, ...updatedReview } : r)
+          };
+        });
+        this.editingReview.set(null);
+        this.initIcons();
+      },
+      error: (err) => alert(err.error || 'Failed to update review.')
+    });
+  }
+
+  deleteReview(reviewId: number) {
+    if (!confirm('Are you sure you want to delete this review?')) return;
+
+    this.reviewService.deleteReview(reviewId).subscribe({
+      next: () => {
+        this.product.update(current => {
+          if (!current || !current.reviews) return current;
+          return {
+            ...current,
+            reviews: current.reviews.filter(r => r.reviewId !== reviewId)
+          };
+        });
+        this.initIcons();
+      },
+      error: (err) => alert(err.error || 'Failed to delete review.')
     });
   }
 }

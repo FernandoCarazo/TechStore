@@ -17,4 +17,12 @@ export class ReviewService {
   postReview(review: Partial<Review>) {
     return this.http.post<Review>(this.apiUrl, review);
   }
+
+  updateReview(reviewId: number, review: Partial<Review>) {
+    return this.http.put<Review>(`${this.apiUrl}/${reviewId}`, review);
+  }
+
+  deleteReview(reviewId: number) {
+    return this.http.delete(`${this.apiUrl}/${reviewId}`);
+  }
 }

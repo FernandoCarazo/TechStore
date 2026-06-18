@@ -32,16 +32,16 @@ import { CartService } from '../../services/cart.service';
             <h3>Payment Details</h3>
             <div class="form-group">
               <label>Card Number</label>
-              <input type="text" [ngModel]="payment.cardNumber" (input)="formatCardNumber($event)" name="cardNumber" required placeholder="XXXX XXXX XXXX XXXX">
+              <input type="text" [ngModel]="payment.cardNumber" (input)="formatCardNumber($event)" name="cardNumber" required placeholder="1234 1234 1234 1234" maxlength="19" inputmode="numeric">
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label>Expiry Date</label>
-                <input type="text" [ngModel]="payment.expiry" (input)="formatExpiry($event)" name="expiry" required placeholder="MM/YY" maxlength="5">
+                <input type="text" [ngModel]="payment.expiry" (input)="formatExpiry($event)" name="expiry" required placeholder="MM/YY" maxlength="5" inputmode="numeric">
               </div>
               <div class="form-group">
                 <label>CVV</label>
-                <input type="text" [ngModel]="payment.cvv" (input)="formatCVV($event)" name="cvv" required placeholder="123" maxlength="3">
+                <input type="text" [ngModel]="payment.cvv" (input)="formatCVV($event)" name="cvv" required placeholder="123" maxlength="3" inputmode="numeric">
               </div>
             </div>
           </section>
@@ -127,25 +127,35 @@ export class CheckoutComponent {
   }
 
   formatCardNumber(event: any) {
-    let value = event.target.value.replace(/\D/g, '');
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
     if (value.length > 16) value = value.substring(0, 16);
-    this.payment.cardNumber = value.match(/.{1,4}/g)?.join(' ') || value;
+    
+    const formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+    
+    this.payment.cardNumber = formattedValue;
+    input.value = formattedValue;
   }
 
   formatExpiry(event: any) {
-    let value = event.target.value.replace(/\D/g, '');
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
     if (value.length > 4) value = value.substring(0, 4);
-    if (value.length > 2) {
-      this.payment.expiry = value.substring(0, 2) + '/' + value.substring(2);
-    } else {
-      this.payment.expiry = value;
+    
+    if (value.length >= 3) {
+      value = value.substring(0, 2) + '/' + value.substring(2);
     }
+    
+    this.payment.expiry = value;
+    input.value = value;
   }
 
   formatCVV(event: any) {
-    let value = event.target.value.replace(/\D/g, '');
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
     if (value.length > 3) value = value.substring(0, 3);
     this.payment.cvv = value;
+    input.value = value;
   }
 
   placeOrder() {
