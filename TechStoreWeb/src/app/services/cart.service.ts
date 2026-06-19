@@ -1,7 +1,8 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Cart } from '../models';
 import { tap } from 'rxjs/operators';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +14,17 @@ export class CartService {
   cart = computed(() => this.cartSignal());
   cartCount = computed(() => this.cartSignal()?.cartDetails.reduce((acc, curr) => acc + curr.quantity, 0) ?? 0);
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private authService: AuthService) {
+    effect(() => {
+      if (this.authService.isLoggedIn()) {
+        this.getCart().subscribe({
+          error: (err) => console.error('Error fetching cart on login/startup:', err)
+        });
+      } else {
+        this.cartSignal.set(null);
+      }
+    });
+  }
 
   getCart() {
     return this.http.get<Cart>(this.apiUrl).pipe(
@@ -31,6 +42,12 @@ export class CartService {
 
   removeFromCart(productId: number) {
     return this.http.delete<Cart>(`${this.apiUrl}/remove/${productId}`).pipe(
+      tap(cart => this.cartSignal.set(cart))
+    );
+  }
+
+  removeAllFromCart(productId: number) {
+    return this.http.delete<Cart>(`${this.apiUrl}/remove-all/${productId}`).pipe(
       tap(cart => this.cartSignal.set(cart))
     );
   }

@@ -17,9 +17,9 @@ import { Cart } from '../../models';
           <div class="cart-items">
             @for (item of cart()?.cartDetails; track item.cartDetailId) {
               <div class="cart-item">
-                <img [src]="item.product?.imageUrl" [alt]="item.product?.name">
+                <img [src]="item.product?.imageUrl || 'assets/img/placeholder.png'" [alt]="item.product?.name || 'Product'">
                 <div class="item-info">
-                  <h3>{{ item.product?.name }}</h3>
+                  <h3>{{ item.product?.name || 'Loading...' }}</h3>
                   <p class="price">{{ item.unitPrice | currency }}</p>
                 </div>
                 <div class="item-qty">
@@ -28,7 +28,10 @@ import { Cart } from '../../models';
                 <div class="item-total">
                   {{ (item.unitPrice * item.quantity) | currency }}
                 </div>
-                <button (click)="removeItem(item.productId)" class="btn-remove">Remove</button>
+                <div class="item-actions">
+                  <button (click)="removeItem(item.productId)" class="btn-remove" title="Remove one item">Remove</button>
+                  <button (click)="removeAllItem(item.productId)" class="btn-remove-all" title="Remove all items of this product">×</button>
+                </div>
               </div>
             }
           </div>
@@ -60,12 +63,16 @@ import { Cart } from '../../models';
     .cart-content { display: grid; grid-template-columns: 1fr 350px; gap: 2rem; }
     
     .cart-items { background: white; border-radius: 8px; padding: 1rem; }
-    .cart-item { display: grid; grid-template-columns: 80px 1fr 100px 100px 80px; gap: 1rem; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid #eee; }
+    .cart-item { display: grid; grid-template-columns: 80px 1fr 100px 100px 120px; gap: 1rem; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid #eee; }
     .cart-item img { width: 80px; height: 80px; object-fit: contain; }
     .item-info h3 { margin: 0 0 0.5rem 0; font-size: 1rem; }
     .price { color: #888; }
     .item-total { font-weight: bold; }
-    .btn-remove { background: none; border: none; color: #dc3545; cursor: pointer; font-size: 0.8rem; }
+    .item-actions { display: flex; align-items: center; gap: 0.75rem; justify-content: flex-end; }
+    .btn-remove { background: none; border: none; color: #dc3545; cursor: pointer; font-size: 0.8rem; padding: 0.25rem 0; }
+    .btn-remove:hover { text-decoration: underline; }
+    .btn-remove-all { background: #dc3545; border: none; color: white; cursor: pointer; font-size: 0.9rem; font-weight: bold; border-radius: 4px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s; }
+    .btn-remove-all:hover { background: #c82333; }
 
     .cart-summary { background: white; padding: 2rem; border-radius: 8px; height: fit-content; position: sticky; top: 2rem; }
     .summary-row { display: flex; justify-content: space-between; margin-bottom: 1rem; }
@@ -91,5 +98,9 @@ export class CartComponent implements OnInit {
 
   removeItem(productId: number) {
     this.cartService.removeFromCart(productId).subscribe();
+  }
+
+  removeAllItem(productId: number) {
+    this.cartService.removeAllFromCart(productId).subscribe();
   }
 }

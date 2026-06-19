@@ -4,6 +4,8 @@ export interface User {
   email: string;
   isAdmin: boolean;
   profileImageUrl?: string;
+  creditCardInfo?: string;
+  shippingAddress?: string;
 }
 
 export interface Product {
@@ -13,6 +15,7 @@ export interface Product {
   imageUrl: string;
   brand: string;
   stock: number;
+  price: number;
   isActive: boolean;
   reviews?: Review[];
 }

@@ -21,7 +21,7 @@ namespace TechStoreAPI.Models
         public decimal UnitPrice { get; set; }
 
         // Navigation properties
-        public Cart Cart { get; set; } = null!;
-        public Product Product { get; set; } = null!;
+        public Cart? Cart { get; set; }
+        public Product? Product { get; set; }
     }
 }

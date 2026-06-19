@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -32,18 +32,27 @@ import { CartService } from '../../services/cart.service';
             <h3>Payment Details</h3>
             <div class="form-group">
               <label>Card Number</label>
-              <input type="text" [(ngModel)]="payment.cardNumber" name="cardNumber" required placeholder="XXXX XXXX XXXX XXXX">
+              <input type="text" [ngModel]="payment.cardNumber" (input)="formatCardNumber($event)" name="cardNumber" required placeholder="1234 1234 1234 1234" maxlength="19" inputmode="numeric">
             </div>
             <div class="form-row">
               <div class="form-group">
                 <label>Expiry Date</label>
-                <input type="text" [(ngModel)]="payment.expiry" name="expiry" required placeholder="MM/YY">
+                <input type="text" [ngModel]="payment.expiry" (input)="formatExpiry($event)" name="expiry" required placeholder="MM/YY" maxlength="5" inputmode="numeric">
               </div>
               <div class="form-group">
                 <label>CVV</label>
-                <input type="text" [(ngModel)]="payment.cvv" name="cvv" required placeholder="123">
+                <input type="text" [ngModel]="payment.cvv" (input)="formatCVV($event)" name="cvv" required placeholder="123" maxlength="3" inputmode="numeric">
               </div>
             </div>
+
+            @if (!hasSavedPaymentInfo) {
+              <div class="checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" [(ngModel)]="saveAsDefault" name="saveAsDefault">
+                  Guardar información de pago para futuras compras
+                </label>
+              </div>
+            }
           </section>
 
           <button type="submit" class="btn-place-order" [disabled]="loading">
@@ -91,6 +100,10 @@ import { CartService } from '../../services/cart.service';
     .form-group input { width: 100%; padding: 0.7rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 
+    .checkbox-group { display: flex; align-items: center; margin-top: 1.5rem; }
+    .checkbox-label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem; font-weight: 500; color: #444; }
+    .checkbox-label input { width: auto; margin: 0; cursor: pointer; }
+
     .btn-place-order { width: 100%; padding: 1.2rem; background: #28a745; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
 
     .order-summary { background: white; padding: 2rem; border-radius: 8px; height: fit-content; }
@@ -102,11 +115,13 @@ import { CartService } from '../../services/cart.service';
     .totals .total { font-size: 1.3rem; font-weight: bold; margin-top: 1rem; color: #333; }
   `]
 })
-export class CheckoutComponent {
+export class CheckoutComponent implements OnInit {
   shipping = { fullName: '', address: '' };
   payment = { cardNumber: '', expiry: '', cvv: '' };
   couponCode = '';
   loading = false;
+  hasSavedPaymentInfo = false;
+  saveAsDefault = false;
 
   orderService = inject(OrderService);
   authService = inject(AuthService);
@@ -115,10 +130,28 @@ export class CheckoutComponent {
 
   cart = this.cartService.cart;
 
-  constructor() {
+  ngOnInit() {
     const user = this.authService.currentUser();
     if (user) {
       this.shipping.fullName = user.fullName;
+      this.shipping.address = user.shippingAddress || '';
+      
+      const cardInfo = user.creditCardInfo || '';
+      if (cardInfo.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(cardInfo);
+          if (parsed && (parsed.cardNumber || parsed.expiry || parsed.cvv)) {
+            this.payment.cardNumber = parsed.cardNumber || '';
+            this.payment.expiry = parsed.expiry || '';
+            this.payment.cvv = parsed.cvv || '';
+            this.hasSavedPaymentInfo = true;
+          }
+        } catch (e) {
+          this.payment.cardNumber = cardInfo;
+        }
+      } else if (cardInfo) {
+        this.payment.cardNumber = cardInfo;
+      }
     }
   }
 
@@ -126,8 +159,73 @@ export class CheckoutComponent {
     return this.cart()?.cartDetails.reduce((acc, curr) => acc + (curr.unitPrice * curr.quantity), 0) ?? 0;
   }
 
+  formatCardNumber(event: any) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
+    if (value.length > 16) value = value.substring(0, 16);
+    
+    const formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+    
+    this.payment.cardNumber = formattedValue;
+    input.value = formattedValue;
+  }
+
+  formatExpiry(event: any) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
+    if (value.length > 4) value = value.substring(0, 4);
+    
+    if (value.length >= 3) {
+      value = value.substring(0, 2) + '/' + value.substring(2);
+    }
+    
+    this.payment.expiry = value;
+    input.value = value;
+  }
+
+  formatCVV(event: any) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
+    if (value.length > 3) value = value.substring(0, 3);
+    this.payment.cvv = value;
+    input.value = value;
+  }
+
   placeOrder() {
     this.loading = true;
+
+    // Check if user requested saving payment info as default
+    if (this.saveAsDefault && !this.hasSavedPaymentInfo) {
+      const billingInfoJson = JSON.stringify({
+        cardNumber: this.payment.cardNumber,
+        expiry: this.payment.expiry,
+        cvv: this.payment.cvv
+      });
+
+      const user = this.authService.currentUser();
+      const payload = {
+        fullName: user?.fullName || this.shipping.fullName,
+        email: user?.email || '',
+        creditCardInfo: billingInfoJson,
+        profileImageUrl: user?.profileImageUrl || '',
+        shippingAddress: this.shipping.address // Save the unified address here
+      };
+
+      this.authService.updateProfile(payload).subscribe({
+        next: () => {
+          this.submitCheckoutOrder();
+        },
+        error: (err) => {
+          console.error('Failed to save billing info, placing order anyway.', err);
+          this.submitCheckoutOrder();
+        }
+      });
+    } else {
+      this.submitCheckoutOrder();
+    }
+  }
+
+  private submitCheckoutOrder() {
     this.orderService.checkout(this.couponCode).subscribe({
       next: (res) => {
         this.cartService.clearCart();
