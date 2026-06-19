@@ -40,6 +40,8 @@ import { AuthService } from '../../services/auth.service';
               <div class="alert alert-danger">{{ errorMessage() }}</div>
             }
 
+            <!-- Profile Details -->
+            <div class="section-title">Profile Details</div>
             <div class="form-grid">
               <div class="form-group">
                 <label for="fullName">Full Name</label>
@@ -55,10 +57,29 @@ import { AuthService } from '../../services/auth.service';
                 <label for="password">New Password (leave empty to keep current)</label>
                 <input type="password" id="password" [(ngModel)]="password" name="password" placeholder="••••••••">
               </div>
+            </div>
+
+            <!-- Address & Payment Information -->
+            <div class="section-title">Address & Payment Information</div>
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label for="address">Address</label>
+                <input type="text" id="address" [(ngModel)]="shippingAddress" name="shippingAddress" placeholder="123 Main St, City, Country">
+              </div>
+
+              <div class="form-group full-width">
+                <label for="cardNumber">Card Number</label>
+                <input type="text" id="cardNumber" [ngModel]="billing.cardNumber" (input)="formatCardNumber($event)" name="cardNumber" placeholder="1234 1234 1234 1234" maxlength="19" inputmode="numeric">
+              </div>
 
               <div class="form-group">
-                <label for="creditCard">Payment Method (Credit Card Info)</label>
-                <input type="text" id="creditCard" [(ngModel)]="creditCardInfo" name="creditCardInfo" placeholder="4532-XXXX-XXXX-1234">
+                <label for="expiry">Expiry Date</label>
+                <input type="text" id="expiry" [ngModel]="billing.expiry" (input)="formatExpiry($event)" name="expiry" placeholder="MM/YY" maxlength="5" inputmode="numeric">
+              </div>
+
+              <div class="form-group">
+                <label for="cvv">CVV</label>
+                <input type="text" id="cvv" [ngModel]="billing.cvv" (input)="formatCVV($event)" name="cvv" placeholder="123" maxlength="3" inputmode="numeric">
               </div>
             </div>
 
@@ -74,7 +95,7 @@ import { AuthService } from '../../services/auth.service';
   `,
   styles: [`
     .profile-container {
-      max-width: 900px;
+      max-width: 1100px;
       margin: 3rem auto;
       padding: 0 1.5rem;
     }
@@ -83,7 +104,7 @@ import { AuthService } from '../../services/auth.service';
       background: white;
       border-radius: 16px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-      padding: 2.5rem;
+      padding: 3rem;
       border: 1px solid #f0f0f0;
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
@@ -113,8 +134,8 @@ import { AuthService } from '../../services/auth.service';
 
     .profile-content {
       display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 3rem;
+      grid-template-columns: 240px 1fr;
+      gap: 4rem;
     }
 
     @media (max-width: 768px) {
@@ -154,9 +175,17 @@ import { AuthService } from '../../services/auth.service';
     }
 
     .profile-form {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      display: block;
+    }
+
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #333;
+      margin: 2rem 0 1rem 0;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #f0f0f0;
+      text-align: left;
     }
 
     .form-grid {
@@ -165,9 +194,18 @@ import { AuthService } from '../../services/auth.service';
       gap: 1.5rem;
     }
 
-    @media (max-width: 576px) {
+    .full-width {
+      grid-column: span 2;
+    }
+
+
+
+    @media (max-width: 768px) {
       .form-grid {
         grid-template-columns: 1fr;
+      }
+      .full-width {
+        grid-column: span 1;
       }
     }
 
@@ -280,8 +318,13 @@ export class ProfileComponent implements OnInit {
   fullName = '';
   email = '';
   password = '';
-  creditCardInfo = '';
   profileImageUrl = '';
+  shippingAddress = '';
+  billing = {
+    cardNumber: '',
+    expiry: '',
+    cvv: ''
+  };
 
   loading = signal(false);
   successMessage = signal('');
@@ -292,9 +335,55 @@ export class ProfileComponent implements OnInit {
     if (user) {
       this.fullName = user.fullName;
       this.email = user.email;
-      this.creditCardInfo = user.creditCardInfo || '';
       this.profileImageUrl = user.profileImageUrl || '';
+      this.shippingAddress = user.shippingAddress || '';
+      
+      const cardInfo = user.creditCardInfo || '';
+      if (cardInfo.trim().startsWith('{')) {
+        try {
+          const parsed = JSON.parse(cardInfo);
+          this.billing.cardNumber = parsed.cardNumber || '';
+          this.billing.expiry = parsed.expiry || '';
+          this.billing.cvv = parsed.cvv || '';
+        } catch (e) {
+          this.billing.cardNumber = cardInfo;
+        }
+      } else {
+        this.billing.cardNumber = cardInfo;
+      }
     }
+  }
+
+  formatCardNumber(event: any) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
+    if (value.length > 16) value = value.substring(0, 16);
+    
+    const formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+    
+    this.billing.cardNumber = formattedValue;
+    input.value = formattedValue;
+  }
+
+  formatExpiry(event: any) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
+    if (value.length > 4) value = value.substring(0, 4);
+    
+    if (value.length >= 3) {
+      value = value.substring(0, 2) + '/' + value.substring(2);
+    }
+    
+    this.billing.expiry = value;
+    input.value = value;
+  }
+
+  formatCVV(event: any) {
+    const input = event.target as HTMLInputElement;
+    let value = input.value.replace(/\D/g, '');
+    if (value.length > 3) value = value.substring(0, 3);
+    this.billing.cvv = value;
+    input.value = value;
   }
 
   onSave() {
@@ -302,11 +391,18 @@ export class ProfileComponent implements OnInit {
     this.successMessage.set('');
     this.errorMessage.set('');
 
+    const creditCardJson = JSON.stringify({
+      cardNumber: this.billing.cardNumber,
+      expiry: this.billing.expiry,
+      cvv: this.billing.cvv
+    });
+
     const payload = {
       fullName: this.fullName,
       email: this.email,
-      creditCardInfo: this.creditCardInfo,
+      creditCardInfo: creditCardJson,
       profileImageUrl: this.profileImageUrl,
+      shippingAddress: this.shippingAddress,
       ...(this.password ? { password: this.password } : {})
     };
 

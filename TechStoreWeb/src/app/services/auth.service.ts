@@ -43,7 +43,7 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
-  updateProfile(data: { fullName: string; email: string; password?: string; creditCardInfo?: string; profileImageUrl?: string }) {
+  updateProfile(data: { fullName: string; email: string; password?: string; creditCardInfo?: string; profileImageUrl?: string; shippingAddress?: string }) {
     return this.http.put<{ user: User }>('http://localhost:5259/api/Users/profile', data).pipe(
       tap(res => {
         localStorage.setItem('techstore_user', JSON.stringify(res.user));
