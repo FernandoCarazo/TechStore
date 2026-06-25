@@ -132,6 +132,13 @@ declare var lucide: any;
                         <label>Image URL</label>
                         <input type="text" [(ngModel)]="newProduct.imageUrl" name="imageUrl" required placeholder="e.g. assets/img/i9.jpg or https://...">
                       </div>
+
+                      <div class="form-group col-span-2 form-group-checkbox">
+                        <label>
+                          <input type="checkbox" [(ngModel)]="newProduct.isActive" name="isActive">
+                          <span>Visible to customers (Active)</span>
+                        </label>
+                      </div>
                     </div>
                     
                     <div class="modal-footer">
@@ -195,6 +202,10 @@ declare var lucide: any;
                         @if (p.isActive) {
                           <button (click)="deleteProduct(p.productId)" class="btn-action delete" title="Hide Product">
                             <i data-lucide="eye-off"></i>
+                          </button>
+                        } @else {
+                          <button (click)="activateProduct(p)" class="btn-action activate" title="Show Product">
+                            <i data-lucide="eye"></i>
                           </button>
                         }
                       </td>
@@ -743,6 +754,11 @@ declare var lucide: any;
       color: #f87171;
     }
 
+    .btn-action.activate:hover {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
     /* Modal Styling */
     .modal-backdrop {
       position: fixed;
@@ -836,6 +852,35 @@ declare var lucide: any;
       outline: none;
       border-color: var(--color-primary);
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    .form-group-checkbox {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .form-group-checkbox label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-transform: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--color-text-main);
+      cursor: pointer;
+      letter-spacing: 0;
+    }
+
+    .form-group-checkbox input[type="checkbox"] {
+      width: 1.15rem;
+      height: 1.15rem;
+      cursor: pointer;
+      accent-color: var(--color-primary);
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--glass-border);
+      border-radius: 4px;
     }
 
     .modal-footer {
@@ -1145,7 +1190,7 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit {
   }
 
   loadProducts() {
-    this.productService.getProducts().subscribe(res => {
+    this.productService.getProducts(undefined, undefined, true).subscribe(res => {
       this.products = res;
       this.initIcons();
     });
@@ -1235,11 +1280,21 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit {
     }
   }
 
+  activateProduct(product: Product) {
+    if (confirm('Are you sure you want to make this product visible to customers again?')) {
+      const updatedProduct = { ...product, isActive: true };
+      this.adminService.putProduct(product.productId, updatedProduct).subscribe(() => {
+        product.isActive = true;
+        this.initIcons();
+      });
+    }
+  }
+
   toggleAdmin(userId: number) {
-    this.adminService.toggleAdmin(userId).subscribe(() => {
+    this.adminService.toggleAdmin(userId).subscribe((res: any) => {
       const u = this.users.find(x => x.userId === userId);
-      if (u) {
-        u.isAdmin = !u.isAdmin;
+      if (u && res) {
+        u.isAdmin = res.isAdmin;
       }
       this.initIcons();
     });

@@ -20,4 +20,8 @@ export class OrderService {
     
     return this.http.post<any>(`${this.apiUrl}/checkout`, null, { params });
   }
+
+  validateCoupon(code: string) {
+    return this.http.get<any>(`http://localhost:5259/api/Coupons/validate/${code}`);
+  }
 }

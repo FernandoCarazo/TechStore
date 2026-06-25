@@ -19,9 +19,21 @@ namespace TechStoreAPI.Controllers
 
         // GET: api/Products
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Product>>> GetProducts([FromQuery] string? search, [FromQuery] string? category)
+        public async Task<ActionResult<IEnumerable<Product>>> GetProducts([FromQuery] string? search, [FromQuery] string? category, [FromQuery] bool includeInactive = false)
         {
-            IQueryable<Product> query = _context.Products.Where(p => p.IsActive);
+            IQueryable<Product> query = _context.Products;
+
+            if (includeInactive)
+            {
+                if (!User.IsInRole("Admin"))
+                {
+                    return Forbid();
+                }
+            }
+            else
+            {
+                query = query.Where(p => p.IsActive);
+            }
 
             if (!string.IsNullOrWhiteSpace(search))
             {

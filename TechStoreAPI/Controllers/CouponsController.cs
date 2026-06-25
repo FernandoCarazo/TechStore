@@ -67,5 +67,31 @@ namespace TechStoreAPI.Controllers
 
             return NoContent();
         }
+
+        // GET: api/Coupons/validate/CODE
+        [HttpGet("validate/{code}")]
+        [Authorize]
+        public async Task<ActionResult<Coupon>> ValidateCoupon(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return BadRequest("Coupon code cannot be empty.");
+            }
+
+            var coupon = await _context.Coupons
+                .FirstOrDefaultAsync(c => c.Code == code);
+
+            if (coupon == null)
+            {
+                return NotFound("Coupon code does not exist.");
+            }
+
+            if (!coupon.IsActive)
+            {
+                return BadRequest("Coupon code is no longer active.");
+            }
+
+            return Ok(coupon);
+        }
     }
 }

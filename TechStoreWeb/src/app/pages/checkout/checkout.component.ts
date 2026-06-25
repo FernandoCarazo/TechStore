@@ -72,7 +72,15 @@ import { CartService } from '../../services/cart.service';
           </div>
 
           <div class="coupon-section">
-            <input type="text" [(ngModel)]="couponCode" placeholder="Enter coupon code">
+            <div class="coupon-input-wrapper">
+              <input type="text" [(ngModel)]="couponCode" (ngModelChange)="onCouponCodeChange()" placeholder="Enter coupon code">
+              <button type="button" (click)="applyCoupon()" class="btn-apply-coupon" [disabled]="!couponCode.trim()">Apply</button>
+            </div>
+            @if (couponStatus !== null) {
+              <div class="coupon-message" [class.valid]="couponStatus === 'valid'" [class.invalid]="couponStatus === 'invalid'">
+                {{ couponMessage }}
+              </div>
+            }
           </div>
 
           <div class="totals">
@@ -80,9 +88,15 @@ import { CartService } from '../../services/cart.service';
               <span>Subtotal:</span>
               <span>{{ subtotal | currency }}</span>
             </div>
+            @if (discountAmount > 0) {
+              <div class="row discount-row">
+                <span>Discount ({{ appliedDiscountPercentage }}%):</span>
+                <span>-{{ discountAmount | currency }}</span>
+              </div>
+            }
             <div class="row total">
               <span>Total:</span>
-              <span>{{ subtotal | currency }}</span>
+              <span>{{ total | currency }}</span>
             </div>
           </div>
         </aside>
@@ -110,8 +124,18 @@ import { CartService } from '../../services/cart.service';
     .summary-item { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.8rem; color: #666; }
     .coupon-section { margin: 1.5rem 0; padding: 1rem 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
     .coupon-section input { width: 100%; padding: 0.6rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+    .coupon-input-wrapper { display: flex; gap: 0.5rem; }
+    .coupon-input-wrapper input { flex: 1; }
+    .btn-apply-coupon { padding: 0.6rem 1.2rem; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+    .btn-apply-coupon:hover:not(:disabled) { background: #0056b3; }
+    .btn-apply-coupon:disabled { background: #ccc; cursor: not-allowed; }
+    
+    .coupon-message { margin-top: 0.5rem; font-size: 0.85rem; font-weight: 500; }
+    .coupon-message.valid { color: #28a745; }
+    .coupon-message.invalid { color: #dc3545; }
 
     .totals .row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+    .totals .discount-row { color: #28a745; font-weight: 500; display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
     .totals .total { font-size: 1.3rem; font-weight: bold; margin-top: 1rem; color: #333; }
   `]
 })
@@ -122,6 +146,10 @@ export class CheckoutComponent implements OnInit {
   loading = false;
   hasSavedPaymentInfo = false;
   saveAsDefault = false;
+
+  couponStatus: 'valid' | 'invalid' | null = null;
+  couponMessage = '';
+  appliedDiscountPercentage = 0;
 
   orderService = inject(OrderService);
   authService = inject(AuthService);
@@ -157,6 +185,46 @@ export class CheckoutComponent implements OnInit {
 
   get subtotal() {
     return this.cart()?.cartDetails.reduce((acc, curr) => acc + (curr.unitPrice * curr.quantity), 0) ?? 0;
+  }
+
+  get discountAmount() {
+    if (this.couponStatus === 'valid' && this.appliedDiscountPercentage > 0) {
+      return this.subtotal * (this.appliedDiscountPercentage / 100);
+    }
+    return 0;
+  }
+
+  get total() {
+    return this.subtotal - this.discountAmount;
+  }
+
+  onCouponCodeChange() {
+    this.couponStatus = null;
+    this.appliedDiscountPercentage = 0;
+    this.couponMessage = '';
+  }
+
+  applyCoupon() {
+    const code = this.couponCode.trim();
+    if (!code) {
+      this.couponStatus = null;
+      this.couponMessage = '';
+      this.appliedDiscountPercentage = 0;
+      return;
+    }
+
+    this.orderService.validateCoupon(code).subscribe({
+      next: (coupon) => {
+        this.couponStatus = 'valid';
+        this.appliedDiscountPercentage = coupon.discountPercentage;
+        this.couponMessage = `Coupon applied: ${coupon.discountPercentage}% discount.`;
+      },
+      error: (err) => {
+        this.couponStatus = 'invalid';
+        this.appliedDiscountPercentage = 0;
+        this.couponMessage = err.error || 'Invalid or expired coupon code.';
+      }
+    });
   }
 
   formatCardNumber(event: any) {
@@ -226,7 +294,8 @@ export class CheckoutComponent implements OnInit {
   }
 
   private submitCheckoutOrder() {
-    this.orderService.checkout(this.couponCode).subscribe({
+    const activeCoupon = this.couponStatus === 'valid' ? this.couponCode : undefined;
+    this.orderService.checkout(activeCoupon).subscribe({
       next: (res) => {
         this.cartService.clearCart();
         this.router.navigate(['/success'], { queryParams: { message: res.message } });

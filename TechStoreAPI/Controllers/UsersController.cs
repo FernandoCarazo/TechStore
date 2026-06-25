@@ -41,6 +41,7 @@ namespace TechStoreAPI.Controllers
             }
 
             user.IsAdmin = !user.IsAdmin;
+            _context.Entry(user).Property(u => u.IsAdmin).IsModified = true;
             await _context.SaveChangesAsync();
 
             return Ok(new { userId = user.UserId, fullName = user.FullName, isAdmin = user.IsAdmin });

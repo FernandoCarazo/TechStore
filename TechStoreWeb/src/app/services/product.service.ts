@@ -10,13 +10,14 @@ export class ProductService {
 
   constructor(private http: HttpClient) {}
 
-  getProducts(search?: string, category?: string) {
+  getProducts(search?: string, category?: string, includeInactive?: boolean) {
     let params = new HttpParams();
     const cleanSearch = search?.trim();
     const cleanCategory = category?.trim();
 
     if (cleanSearch) params = params.set('search', cleanSearch);
     if (cleanCategory) params = params.set('category', cleanCategory);
+    if (includeInactive !== undefined) params = params.set('includeInactive', includeInactive.toString());
     
     return this.http.get<Product[]>(this.apiUrl, { params });
   }
